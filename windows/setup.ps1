@@ -308,12 +308,45 @@ New-FromSample -Sample $gitLocalSample -Dest $gitLocal `
     -Note 'Set your name and email there.' | Out-Null
 
 # --- 7. Windows Terminal settings.json ---
+# repo 側のディレクトリを LocalState への junction にする。コピーだと WT 側で
+# 変えた設定が repo に現れず、変更に気づけないため。
+#
+# 向きに意味がある。実体は LocalState に置いたまま、repo 側をリンクにする。
+# 逆にすると LocalState を消す必要があり、WT 稼働中は危険なうえ、WT から見て
+# 非透過になる。この向きなら WT は自分のディレクトリを普通に読み書きするだけ。
+#
+# symlink でもハードリンクでもなく junction を使う。WT は settings.json を
+# atomic write（一時ファイル + 置換）で保存するため、
+#   - ハードリンクは置換で実体が切り離されて必ず壊れる
+#   - symlink は作成に管理者権限か開発者モードが要るうえ、WT 1.19 以降は
+#     symlink 先への保存が黙って失敗する既知の不具合がある
+#     （microsoft/terminal#17282）
+# junction はディレクトリへのリンクで、置換されるのは中のファイルなので
+# 壊れない。しかも作成に特権が要らない。
+#
+# git は junction 配下のファイルを通常ファイルとして扱うので、追跡は問題ない。
+# WT の生成物（state.json 等）は .gitignore 側で除外している。
 $wtDir = "$env:USERPROFILE\AppData\Local\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState"
-$wtSrc = "$dotfilesWindows\WindowsTerminal\settings.json"
-if (Test-Path $wtDir) {
-    Backup-AndCopy $wtSrc "$wtDir\settings.json"
-} else {
+$wtRepo = "$dotfilesWindows\WindowsTerminal"
+
+if (!(Test-Path $wtDir)) {
     Write-Host "WARNING: Windows Terminal not found. Install it from Microsoft Store first."
+} elseif ((Get-Item $wtRepo -Force -ErrorAction SilentlyContinue).LinkType -eq 'Junction') {
+    Write-Host "Windows Terminal already linked, skipping. ($wtRepo)"
+} else {
+    # clone 直後の repo には settings.json が実ファイルとして入っている。
+    # junction にするとそれが見えなくなるので、先に LocalState へ移しておく。
+    # 逆に WT 側に既存の設定がある場合は、そちらを消さないよう退避してから渡す。
+    $wtSrc  = Join-Path $wtRepo 'settings.json'
+    $wtDest = Join-Path $wtDir 'settings.json'
+    if (Test-Path $wtSrc) {
+        Backup-AndCopy $wtSrc $wtDest
+    }
+
+    # repo 側は git 管理下で、中身は今 LocalState にある。消して junction に置き換える。
+    Remove-Item $wtRepo -Recurse -Force
+    New-Item -ItemType Junction -Path $wtRepo -Target $wtDir | Out-Null
+    Write-Host "Linked: $wtRepo -> $wtDir"
 }
 
 # --- 8. PowerShell profile ---

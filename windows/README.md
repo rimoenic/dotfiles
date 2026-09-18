@@ -200,9 +200,37 @@ winget/                          パッケージ宣言（winget import 形式）
   all.configure.winget             winget configure export --all の生出力（gitignore）
 Microsoft.PowerShell_profile.ps1 profile ローダー（$PROFILE にコピーされる）
 powershell/                      profile 本体（ローダーから直接参照される）
-WindowsTerminal/settings.json    Windows Terminal 設定
+WindowsTerminal/                 WT の LocalState への junction（settings.json のみ追跡）
 wsl/.wslconfig.example           .wslconfig の雛形
 ```
+
+## Windows Terminal の設定
+
+`windows/WindowsTerminal/` は WT の `LocalState` への **junction**。コピーでは
+WT 側で変えた設定が repo に現れず、変更に気づけないため。
+
+向きに意味がある。実体は `LocalState` のままで、repo 側をリンクにしている。
+逆向き（LocalState をリンクにする）だと LocalState を削除する必要があり、
+WT 稼働中は危険なうえ、WT から見て非透過になる。
+
+リンクの種類も選んでいる。WT は `settings.json` を atomic write（一時ファイルを
+作って置換）で保存するため、
+
+- **ハードリンク**は置換で実体が切り離され、必ず壊れる（実測。
+  [microsoft/terminal#14730](https://github.com/microsoft/terminal/issues/14730)）
+- **symlink** は作成に管理者権限か開発者モードが要るうえ、WT 1.19 以降は
+  symlink 先への保存が黙って失敗する
+  （[#17282](https://github.com/microsoft/terminal/issues/17282)）
+- **junction** はディレクトリへのリンクで、置換されるのは中のファイルなので
+  壊れない。作成に特権も要らない
+
+WT は `state.json` など実行時の生成物も同じディレクトリに置く。追跡したいのは
+`settings.json` だけなので、`.gitignore` で一旦すべて除外してから戻している。
+WT のバージョンが上がって生成物が増えても列挙を足さずに済むため。
+
+なお symlink 先の外部変更は WT が自動リロードしない既知の問題があるが
+（[#1812](https://github.com/microsoft/terminal/issues/1812)）、junction では
+WT にとって自分のディレクトリそのものなので影響しない。
 
 ## スクリプト編集時の注意
 
@@ -210,5 +238,9 @@ wsl/.wslconfig.example           .wslconfig の雛形
 落とすと、Windows PowerShell 5.1 が Shift-JIS と誤読し、マルチバイト文字が
 後続の括弧を壊してパースエラーになる。
 
-また、素の Windows 11 に入っているのは 5.1 だけなので、PowerShell 7 固有の
-構文（`&&` / `??` / `?:` / `-AsHashtable` 等）は使わない。
+PowerShell のバージョン前提はスクリプトごとに違う。
+
+- `doc/bootstrap.ps1` は素の Windows 11 で最初に走るので **5.1 で動く**必要が
+  ある。7 固有の構文（`&&` / `??` / `?:` / `-AsHashtable` 等）は使わない。
+- `windows/setup.ps1` は bootstrap が PowerShell 7 を入れた後に走るため
+  **7 以上が前提**（`#requires -Version 7.0`）。7 の構文を使ってよい。

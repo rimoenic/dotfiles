@@ -13,3 +13,12 @@ windows/winget/all.configure.winget
 # git のユーザ情報。会社/個人でアドレスが違うため共有しない
 git/local.gitconfig
 git/personal.gitconfig
+
+# このディレクトリは WT の LocalState への junction。実体は WT が所有しており、
+# state.json やバックアップなど実行時の生成物がそのまま見える。追跡したいのは
+# settings.json だけ。
+#
+# 個別に除外せず一旦すべて除外してから戻す。WT のバージョンが上がって生成物が
+# 増えても、そのたびに列挙を足さずに済むため。
+windows/WindowsTerminal/*
+!windows/WindowsTerminal/settings.json
