@@ -8,8 +8,13 @@ Windows 側の設定とパッケージ宣言。
 WSL 導入 → PowerShell 7 → `setup.ps1` → WSL 内で `installer.sh`、までを通す。
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
+powershell -ExecutionPolicy Bypass -File .\doc\bootstrap.ps1
 ```
+
+`bootstrap.ps1` は素の Windows でも動くよう Windows PowerShell 5.1 で実行する。
+一方 `setup.ps1` は PowerShell 7 以上が要る（`#requires -Version 7.0`）。
+bootstrap が setup より前に PowerShell 7 を入れるので、通し実行なら意識しなくてよい。
+`setup.ps1` を単体で叩く場合は `pwsh` から実行すること。
 
 ## パッケージ宣言
 

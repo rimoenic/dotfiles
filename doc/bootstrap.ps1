@@ -479,18 +479,23 @@ if (-not $SkipWindowsSetup) {
     }
 
     if (Test-Path $setupPath) {
-        # pwsh を決め打ちで呼ばない。導入に失敗している場合に落ちるので、
-        # 在るときだけ使い、無ければ 5.1 にフォールバックする。
+        # pwsh を決め打ちで呼ばない。導入に失敗している場合に落ちるため、
+        # 在るかどうかを見てから実行する。
+        #
+        # 5.1 にフォールバックはしない。setup.ps1 は #requires -Version 7.0 で
+        # あり、5.1 で起動しても即座に弾かれるだけで何も設定されないため。
+        # 黙って失敗するより、pwsh の導入をやり直す旨を案内するほうがよい。
         $pwsh = Get-Command pwsh -ErrorAction SilentlyContinue
         if ($pwsh) {
             Write-Ok "pwsh 7 で setup.ps1 を実行します。"
             & $pwsh.Source -NoProfile -ExecutionPolicy Bypass -File $setupPath
+            if ($LASTEXITCODE -ne 0 -and $null -ne $LASTEXITCODE) {
+                Write-Warn "setup.ps1 が非 0 で終了しました (exit $LASTEXITCODE)。"
+            }
         } else {
-            Write-Ok "Windows PowerShell 5.1 で setup.ps1 を実行します。"
-            & $setupPath
-        }
-        if ($LASTEXITCODE -ne 0 -and $null -ne $LASTEXITCODE) {
-            Write-Warn "setup.ps1 が非 0 で終了しました (exit $LASTEXITCODE)。"
+            Write-Warn 'pwsh が見つからないため setup.ps1 をスキップします。'
+            Write-Warn 'setup.ps1 は PowerShell 7 以上が必要です。'
+            Add-NextAction 'PowerShell 7 を導入してから setup.ps1 を実行してください: winget install --id Microsoft.PowerShell -e'
         }
     } else {
         Write-Warn 'setup.ps1 が見つからないためスキップします。'

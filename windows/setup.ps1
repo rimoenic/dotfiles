@@ -1,8 +1,16 @@
-﻿# Windows側のdotfilesセットアップスクリプト
-# 実行方法: powershell -ExecutionPolicy Bypass -File .\setup.ps1
+﻿#requires -Version 7.0
+
+# Windows側のdotfilesセットアップスクリプト
+# 実行方法: pwsh -ExecutionPolicy Bypass -File .\setup.ps1
 #
-# repo 内から実行する場合と、bootstrap.ps1 が raw DL したこのファイル単体を
-# 実行する場合の両方を想定する。後者では repo がまだ無いので自分で clone する。
+# PowerShell 7 以上が要る。Windows PowerShell 5.1 では動かない。
+# doc/bootstrap.ps1 が setup.ps1 より前に PowerShell 7 を導入するため、
+# 5.1 で動く必要が無い。5.1 互換を捨てると utf8NoBOM や新しい演算子を
+# そのまま使えるので、対応を広げず 7 前提で書く。
+#
+# repo 内から実行する場合と、doc/bootstrap.ps1 が raw DL したこのファイル
+# 単体を実行する場合の両方を想定する。後者では repo がまだ無いので自分で
+# clone する。
 
 param(
     [string]$DotfilesRoot = (Join-Path $env:USERPROFILE '.dotfiles'),
@@ -162,6 +170,40 @@ function Backup-AndCopy {
     Write-Host "Copied: $Dest"
 }
 
+# 雛形から実ファイルを作り、編集を促してエディタで開く。
+#
+# 雛形の存在を確認してから触る。repo に入っていない・名前が変わった場合に
+# Copy-Item が例外を投げ、この後ろの手順（Windows Terminal・profile 配置）が
+# まるごと走らなくなるため。雛形が無いのは警告で済ませて先へ進める。
+#
+# Invoke-Item も同様に try で囲む。関連付けの無い環境や GUI の無いセッション
+# では開けずに落ちるが、ファイル自体は作れているので中断する理由が無い。
+function New-FromSample {
+    param(
+        [string]$Sample,
+        [string]$Dest,
+        [string]$Note
+    )
+
+    if (Test-Path $Dest) { return $false }
+
+    if (!(Test-Path $Sample)) {
+        Write-Host "WARNING: sample not found, skipping. ($Sample)"
+        return $false
+    }
+
+    Copy-Item $Sample $Dest
+    Write-Host "Created: $Dest"
+    if ($Note) { Write-Host "NOTE: $Note" }
+
+    try {
+        Invoke-Item $Dest
+    } catch {
+        Write-Host "NOTE: could not open an editor. Edit it yourself: $Dest"
+    }
+    return $true
+}
+
 #endregion
 
 #region ---------- main ----------
@@ -198,13 +240,11 @@ Install-ModuleIfMissing "z"
 # --- 5. .wslconfig ---
 $wslconfigDest = "$env:USERPROFILE\.wslconfig"
 $wslconfigSrc  = "$dotfilesWindows\wsl\.wslconfig.example"
-if (!(Test-Path $wslconfigDest)) {
-    Copy-Item $wslconfigSrc $wslconfigDest
-    Write-Host "Copied .wslconfig to $wslconfigDest"
-    Write-Host "NOTE: Edit memory/swap values to match your machine."
-    Invoke-Item $wslconfigDest
-} else {
+if (Test-Path $wslconfigDest) {
     Write-Host ".wslconfig already exists, skipping. ($wslconfigDest)"
+} else {
+    New-FromSample -Sample $wslconfigSrc -Dest $wslconfigDest `
+        -Note 'Edit memory/swap values to match your machine.' | Out-Null
 }
 
 # --- 6. git config ---
@@ -262,12 +302,10 @@ if (Test-Path $gitconfigLegacy) {
 }
 
 # ユーザ情報は repo に入れていないので、雛形から作って編集を促す。
-if (!(Test-Path $gitLocal)) {
-    Copy-Item $gitLocalSample $gitLocal
-    Write-Host "Created: $gitLocal"
-    Write-Host "NOTE: Set your name and email there."
-    Invoke-Item $gitLocal
-}
+# 生成した config は local.gitconfig を無条件に include するが、include 先が
+# 無くても Git はエラーにしないので、作れなくても後続は問題なく動く。
+New-FromSample -Sample $gitLocalSample -Dest $gitLocal `
+    -Note 'Set your name and email there.' | Out-Null
 
 # --- 7. Windows Terminal settings.json ---
 $wtDir = "$env:USERPROFILE\AppData\Local\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState"
