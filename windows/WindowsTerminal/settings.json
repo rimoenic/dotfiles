@@ -132,6 +132,10 @@
                 "source": "Microsoft.WSL"
             },
             {
+                "font": 
+                {
+                    "face": "CaskaydiaCove Nerd Font"
+                },
                 "guid": "{e125c3f3-f730-58f4-b294-884cf6c88053}",
                 "hidden": false,
                 "name": "Ubuntu-26.04",
