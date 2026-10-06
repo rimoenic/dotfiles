@@ -2,7 +2,6 @@ ahmadalli.vscode-nginx-conf
 amazonwebservices.aws-toolkit-vscode
 anthropic.claude-code
 aswinkumar863.smarty-template-support
-bierner.markdown-mermaid
 boto3typed.boto3-ide
 bpruitt-goddard.mermaid-markdown-syntax-highlighting
 charliermarsh.ruff
