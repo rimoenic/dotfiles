@@ -109,7 +109,7 @@ else
 fi
 
 function ssh-fzf () {
-    local selected_host=$(grep -h "Host " ~/.ssh/config.d/hosts* | grep -v '\*' | cut -b 6- | sed 's/^\(.*\) +\(.*\)/\1\n\2/g' | sort | uniq | fzf --query "$LBUFFER")
+    local selected_host=$(grep -h "Host " ~/.ssh/config.d/hosts* | grep -v '\*' | cut -b 6- | sed 's/^\(.*\) \+\(.*\)/\1\n\2/g' | sort | uniq | fzf --query "$LBUFFER")
 
   if [ -n "$selected_host" ]; then
     BUFFER="ssh ${selected_host}"
@@ -160,6 +160,8 @@ fi
 export BUN_INSTALL="$HOME/.bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
 
+# gem
+export PATH="$PATH:$(gem environment user_gemhome)/bin"
 
 
 
