@@ -22,3 +22,9 @@ Import-Module -Name Terminal-Icons
 Import-Module -Name z
 # タブ補完候補を予測に追加（HistoryAndPlugin設定時に有効）
 # Import-Module -Name CompletionPredictor
+
+
+# aliases
+function dc {
+    docker compose $args
+}
