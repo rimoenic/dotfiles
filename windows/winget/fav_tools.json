@@ -17,6 +17,7 @@
 				{ "PackageIdentifier" : "Neovim.Neovim" },
 				{ "PackageIdentifier" : "marlocarlo.psmux" },
 				{ "PackageIdentifier" : "wez.wezterm" },
+				{ "PackageIdentifier" : "direnv.direnv" },
 
 				{ "PackageIdentifier" : "Microsoft.VisualStudioCode" },
 				{ "PackageIdentifier" : "ZedIndustries.Zed" },
@@ -72,6 +73,7 @@
 				{ "PackageIdentifier" : "CPUID.HWMonitor" },
 				{ "PackageIdentifier" : "REALiX.HWiNFO" },
 				{ "PackageIdentifier" : "SDAssociation.SDMemoryCardFormatter" },
+				{ "PackageIdentifier" : "ChristianHohnstadt.xca" },
 
 				{ "PackageIdentifier" : "IrfanSkiljan.IrfanView" },
 				{ "PackageIdentifier" : "dotPDN.PaintDotNet" },
