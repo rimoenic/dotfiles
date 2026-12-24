@@ -139,8 +139,8 @@
     # これが無いと origin/old-feature が延々と残り、review 系 alias や
     # 補完のノイズになる。
     prune = true
-    # 同様にタグも掃除する
-    pruneTags = true
+    # タグは手元で作ったものが消えるので消さない
+    pruneTags = false
 
 [pull]
     # マージコミットを作らず、早送りできるときだけ pull を通す。
