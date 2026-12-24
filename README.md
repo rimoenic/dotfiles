@@ -4,6 +4,19 @@ Nix と Home Manager（Flakes）で管理する dotfiles。従来の symlink ベ
 
 ## セットアップ
 
+### Windows から始める場合
+
+WSL・PowerShell 7 の導入から WSL 内のセットアップまでをまとめて行う。PowerShell で実行する（標準の 5.1 でよい）。
+
+```powershell
+Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/rimoenic/dotfiles/main/doc/bootstrap.ps1 -OutFile "$env:TEMP\bootstrap.ps1"
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\bootstrap.ps1"
+```
+
+途中で止まったら、最後に表示される「次にやること」（Ubuntu のユーザー作成や再起動など）を済ませて再実行すると、続きから進む。詳細は [windows/README.md](windows/README.md) を参照。
+
+### WSL / Linux だけの場合
+
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/rimoenic/dotfiles/main/doc/installer.sh)
 ```
@@ -21,7 +34,8 @@ zsh/            # Zsh 設定（レガシー）
 nvim/           # Neovim 設定（レガシー）
 windows/        # WSL / Windows Terminal 設定
 doc/
-  installer.sh  # ブートストラップスクリプト
+  bootstrap.ps1 # Windows 起点のブートストラップ
+  installer.sh  # WSL / Linux 側のブートストラップ
   nix-patterns.md
   migration.md
 ```
