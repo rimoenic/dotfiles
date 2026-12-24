@@ -282,6 +282,41 @@ function Test-DistroInitialized {
 
 #region ---------- winget ----------
 
+# winget 自身（アプリ インストーラー）を更新する。
+#
+# 素の Windows に入っている古い winget（v1.9 で実測）は msstore の証明書検証に
+# 失敗することがあり、後続のパッケージ導入が止まるため。
+#
+# ここだけは --source winget を省かない。更新前の古い winget で実行するので、
+# 省くと msstore も検索され、直したいエラーそのもので更新が止まりうる。
+function Update-Winget {
+    Write-Step 'winget の更新'
+
+    if (-not (Test-CommandExists 'winget')) {
+        Write-Warn 'winget が見つからないためスキップします。'
+        return
+    }
+
+    $before = "$(& winget.exe --version)"
+    & winget.exe upgrade --id Microsoft.AppInstaller --exact --source winget --silent `
+        --accept-package-agreements --accept-source-agreements
+    $exitCode = $LASTEXITCODE
+    $after = "$(& winget.exe --version)"
+
+    # 終了コードだけで判定しない。自分自身を置き換えるため、更新できていても
+    # 途中で終了させられて非 0 になりうる。
+    if ($after -and $after -ne $before) {
+        Write-Ok "winget を更新しました ($before -> $after)。"
+    } elseif ($exitCode -eq 0 -or $exitCode -eq -1978335189) {
+        # -1978335189 (0x8A15002B): 適用できる更新がない
+        Write-Skip "winget は最新です ($before)。"
+    } else {
+        # 中断しない。msstore に接続できる環境なら、古いままでも導入は進められるため。
+        Write-Warn "winget の更新に失敗しました (exit $exitCode)。"
+        Add-NextAction 'Microsoft Store の「ライブラリ」から「アプリ インストーラー」を更新してください。'
+    }
+}
+
 function Install-WingetPackage {
     param(
         [string]$Id,
@@ -450,7 +485,9 @@ if ($coreReady) {
     $distroReady = $false
 }
 
-# --- 3. PowerShell 7 ---
+# --- 3. winget → PowerShell 7 ---
+Update-Winget
+
 # setup.ps1 の実行より前に入れておく。後回しにすると、7 で走らせたい setup.ps1 を
 # 5.1 で走らせることになるため（setup.ps1 を将来 7 前提に書き直す想定）。
 if (-not $SkipPwsh7) {
