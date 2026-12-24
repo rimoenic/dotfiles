@@ -163,13 +163,20 @@ function Install-WslCore {
     # 判定せず毎回叩いて exit code だけ見るのが単純かつ安全。
     Write-Ok 'WSL 本体（オプション機能・カーネル）を確認/導入します...'
 
-    # 出力を読む都合上 UTF-8 にしておく。付けないと UTF-16 のまま文字化けする。
+    # WSL_UTF8 だけでは足りない。5.1 は既定で CP932 としてデコードするため、
+    # 日本語が化けて表示が崩れるうえ、後段の '再起動' の判定も空振りする。
     $env:WSL_UTF8 = '1'
+    $prevEncoding = [Console]::OutputEncoding
+    [Console]::OutputEncoding = [Text.Encoding]::UTF8
 
     # 最初から昇格しない。導入済み環境では非管理者でも成功するため、
     # 先に昇格すると毎回不要な UAC が出る。失敗したときだけ昇格する。
-    $output = & wsl.exe --install --no-distribution 2>&1 | ForEach-Object { $_.ToString() }
-    $exitCode = $LASTEXITCODE
+    try {
+        $output = & wsl.exe --install --no-distribution 2>&1 | ForEach-Object { $_.ToString() }
+        $exitCode = $LASTEXITCODE
+    } finally {
+        [Console]::OutputEncoding = $prevEncoding
+    }
     if ($output) { $output | ForEach-Object { Write-Skip $_ } }
 
     # 昇格実行の出力は取得できない（別プロセスのため）。後段の再起動判定を
