@@ -5,7 +5,7 @@ Nix と Home Manager（Flakes）で管理する dotfiles。従来の symlink ベ
 ## セットアップ
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/rimoenic/dotfiles/master/doc/installer.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/rimoenic/dotfiles/main/doc/installer.sh)
 ```
 
 > 今後 `bootstrap.sh` としてルート直下に移動予定。

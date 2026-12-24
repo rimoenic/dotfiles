@@ -21,7 +21,7 @@ param(
 
     [string]$RepoOwner = 'rimoenic',
     [string]$RepoName  = 'dotfiles',
-    [string]$RepoRef   = 'master',
+    [string]$RepoRef   = 'main',
 
     [switch]$SkipWindowsSetup,
     [switch]$SkipPwsh7
